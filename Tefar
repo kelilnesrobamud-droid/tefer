@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>የጠፈር ሥርዓት — ፕላኔቶች፣ ጨረቃ እና ግርዶሽ</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #060913;
+      color: #f1f5f9;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      position: relative;
+      user-select: none;
+    }
+
+    /* የመግቢያ ማሳሰቢያ (Intro / Splash Screen) */
+    .intro-splash {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, #0f172a 0%, #060913 100%);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    .intro-splash.fade-out {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .intro-card {
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      border-radius: 16px;
+      padding: 24px 20px;
+      max-width: 340px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
+    }
+
+    .intro-badge {
+      display: inline-block;
+      background: rgba(2, 132, 199, 0.25);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .intro-call-text {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #fde047;
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+
+    .intro-sub {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      margin-bottom: 16px;
+    }
+
+    .intro-enter-btn {
+      background: #0284c7;
+      color: #ffffff;
+      border: 1px solid #38bdf8;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .intro-enter-btn:hover {
+      background: #0369a1;
+    }
+
+    #canvas-container {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ትንሽና የታመቀ የላይኛው መቁጠሪያ */
+    .live-counter {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 9px;
+      padding: 5px 9px;
+      z-index: 15;
+      pointer-events: none;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    .counter-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      flex-wrap: wrap;
+    }
+
+    .counter-item {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .counter-label {
+      font-size: 0.55rem;
+      color: #94a3b8;
+      font-weight: 500;
+    }
+
+    .counter-val.year-val {
+      color: #38bdf8;
+      font-size: 0.74rem;
+    }
+
+    .counter-val.month-val {
+      color: #f8fafc;
+      font-size: 0.72rem;
+    }
+
+    .counter-val.day-val {
+      color: #fde047;
+      font-size: 0.74rem;
+    }
+
+    .counter-val.moon-val {
+      color: #e2e8f0;
+      font-size: 0.72rem;
+    }
+
+    .counter-val.season-val {
+      color: #34d399;
+      font-size: 0.7rem;
+    }
+
+    .counter-val.season-val.winter-active {
+      color: #60a5fa;
+    }
+
+    .counter-divider {
+      width: 1px;
+      height: 16px;
+      background: #334155;
+    }
+
+    /* የግርዶሽ ማሳወቂያ (Eclipse Banner) */
+    .eclipse-banner {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      max-width: 245px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(251, 191, 36, 0.65);
+      border-left: 3px solid #fbbf24;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.68rem;
+      line-height: 1.3;
+      color: #f8fafc;
+      z-index: 18;
+      pointer-events: none;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+      display: none;
+    }
+
+    .eclipse-banner.active {
+      display: block;
+    }
+
+    .eclipse-banner.lunar {
+      border-color: rgba(248, 113, 113, 0.75);
+      border-left-color: #f87171;
+    }
+
+    .eclipse-title {
+      font-weight: 700;
+      font-size: 0.72rem;
+      color: #fde047;
+      margin-bottom: 2px;
+    }
+
+    .eclipse-banner.lunar .eclipse-title {
+      color: #fca5a5;
+    }
+
+    /* የክረምት ጽሑፍ */
+    .winter-reason-banner {
+      position: absolute;
+      top: 54px;
+      left: 10px;
+      max-width: 260px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(96, 165, 250, 0.6);
+      border-left: 3px solid #60a5fa;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.68rem;
+      line-height: 1.35;
+      color: #e2e8f0;
+      z-index: 18;
+      pointer-events: auto;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+      display: none;
+    }
+
+    .winter-reason-banner.active {
+      display: block;
+    }
+
+    .winter-reason-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+
+    .winter-reason-title {
+      color: #60a5fa;
+      font-weight: 700;
+      font-size: 0.7rem;
+    }
+
+    .dismiss-winter-btn {
+      background: rgba(30, 41, 59, 0.95);
+      color: #fca5a5;
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-size: 0.62rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .dismiss-winter-btn:hover {
+      background: #7f1d1d;
+      color: #ffffff;
+    }
+
+    /* ከታች ከፊት ለፊት የሚቀመጡ ትናንሽ መቆጣጠሪያዎች */
+    .bottom-front-bar {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .bottom-front-bar > * {
+      pointer-events: auto;
+    }
+
+    .front-play-toggle {
+      background: rgba(2, 132, 199, 0.9);
+      color: #ffffff;
+      border: 1px solid #38bdf8;
+      padding: 6px 10px;
+      border-radius: 18px;
+      font-size: 0.72rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+      white-space: nowrap;
+    }
+
+    .front-play-toggle.paused {
+      background: rgba(15, 23, 42, 0.92);
+      color: #fde047;
+      border-color: #fde047;
+    }
+
+    .front-speed-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 18px;
+      padding: 3px 7px;
+      font-size: 0.68rem;
+      color: #e2e8f0;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .speed-step-btn {
+      background: #1e293b;
+      color: #38bdf8;
+      border: 1px solid #334155;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      font-size: 0.78rem;
+      font-weight: bold;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .speed-step-btn:hover {
+      background: #0284c7;
+      color: #ffffff;
+    }
+
+    #frontSpeedVal {
+      min-width: 28px;
+      text-align: center;
+      font-weight: 700;
+      color: #fde047;
+    }
+
+    .catalog-toggle {
+      background: rgba(15, 23, 42, 0.9);
+      color: #38bdf8;
+      border: 1px solid #38bdf8;
+      padding: 6px 10px;
+      border-radius: 18px;
+      font-size: 0.72rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+      white-space: nowrap;
+    }
+
+    .catalog-toggle:hover {
+      background: #0284c7;
+      color: #ffffff;
+    }
+
+    /* ተንሳፋፊ ካታሎግ (Catalog Panel) */
+    .catalog-drawer {
+      position: absolute;
+      bottom: 48px;
+      right: 10px;
+      width: 330px;
+      max-width: calc(100vw - 20px);
+      max-height: calc(100vh - 95px);
+      overflow-y: auto;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 13px;
+      z-index: 25;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .catalog-drawer.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+    }
+
+    .catalog-header {
+      border-bottom: 1px solid #1e293b;
+      padding-bottom: 6px;
+    }
+
+    .catalog-header h1 {
+      font-size: 0.9rem;
+      color: #38bdf8;
+      margin-bottom: 3px;
+    }
+
+    .stats {
+      font-size: 0.74rem;
+      color: #fde047;
+      font-weight: 600;
+    }
+
+    .catalog-section-title {
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #94a3b8;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .owner-toggle-link {
+      background: transparent;
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-size: 0.62rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-transform: none;
+    }
+
+    .owner-toggle-link:hover {
+      background: rgba(2, 132, 199, 0.25);
+    }
+
+    .owner-pin-panel {
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 8px;
+      padding: 7px 8px;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .owner-pin-panel.unlocked-hide {
+      display: none;
+    }
+
+    .owner-pin-input {
+      flex: 1;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.72rem;
+      outline: none;
+    }
+
+    .owner-pin-btn {
+      background: #0284c7;
+      color: #ffffff;
+      border: 1px solid #38bdf8;
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .owner-box {
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 0.7rem;
+      line-height: 1.4;
+      color: #e2e8f0;
+    }
+
+    .owner-box.hidden-box {
+      display: none;
+    }
+
+    .owner-stat-line {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 3px;
+    }
+
+    .owner-stat-val {
+      color: #fde047;
+      font-weight: 700;
+    }
+
+    .owner-note {
+      font-size: 0.62rem;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+
+    .pin-change-box {
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(148, 163, 184, 0.22);
+    }
+
+    .pin-change-label {
+      font-size: 0.65rem;
+      color: #7dd3fc;
+      font-weight: 700;
+      margin-bottom: 5px;
+      display: block;
+    }
+
+    .pin-change-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .pin-change-status {
+      font-size: 0.63rem;
+      margin-top: 4px;
+      min-height: 14px;
+    }
+
+    .pin-change-status.ok {
+      color: #4ade80;
+    }
+
+    .pin-change-status.err {
+      color: #f87171;
+    }
+
+    .legend {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px 8px;
+      font-size: 0.7rem;
+      background: rgba(30, 41, 59, 0.5);
+      padding: 8px;
+      border-radius: 8px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .controls-grid .full-width {
+      grid-column: span 2;
+    }
+
+    button.btn {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 7px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 0.73rem;
+      text-align: center;
+    }
+
+    button.btn:hover {
+      background: #334155;
+    }
+
+    button.btn.active {
+      background: #0284c7;
+      border-color: #38bdf8;
+    }
+
+    .speed-control {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(30, 41, 59, 0.5);
+      padding: 7px 9px;
+      border-radius: 7px;
+      font-size: 0.74rem;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3.5 ሰከንድ የሚቆይ የመግቢያ ማሳሰቢያ -->
+  <div class="intro-splash" id="introSplash">
+    <div class="intro-card">
+      <div class="intro-badge">የጠፈር ሥርዓት ሲሙሌሽን</div>
+      <div class="intro-call-text">📞 0927713327 ይደውሉ</div>
+      <div class="intro-sub" id="introCountdownText">ሲሙሌሽኑ በቅርቡ ይጀምራል...</div>
+      <button class="intro-enter-btn" id="enterNowBtn" type="button">ወደ ውስጥ ግባ</button>
+    </div>
+  </div>
+
+  <div id="canvas-container">
+    <canvas id="spaceCanvas"></canvas>
+  </div>
+
+  <!-- ትንሽ የላይኛው መቁጠሪያ -->
+  <div class="live-counter" aria-live="polite">
+    <div class="counter-row">
+      <div class="counter-item">
+        <span class="counter-label">ዓመት</span>
+        <span class="counter-val year-val" id="live-year">0</span>
+      </div>
+      <div class="counter-divider"></div>
+      <div class="counter-item">
+        <span class="counter-label">ወር</span>
+        <span class="counter-val month-val" id="live-month">መስከረም</span>
+      </div>
+      <div class="counter-divider"></div>
+      <div class="counter-item">
+        <span class="counter-label">ቀን</span>
+        <span class="counter-val day-val" id="live-day">1</span>
+      </div>
+      <div class="counter-divider"></div>
+      <div class="counter-item">
+        <span class="counter-label">ወቅት</span>
+        <span class="counter-val season-val" id="live-season">በጋ/ሌላ</span>
+      </div>
+      <div class="counter-divider"></div>
+      <div class="counter-item">
+        <span class="counter-label">ጨረቃ</span>
+        <span class="counter-val moon-val" id="live-moon-orbits">0.0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- የፀሐይ ወይም የጨረቃ ግርዶሽ ማሳወቂያ -->
+  <div class="eclipse-banner" id="eclipseBanner" aria-live="polite">
+    <div class="eclipse-title" id="eclipseTitle">ግርዶሽ</div>
+    <div id="eclipseDesc"></div>
+  </div>
+
+  <!-- የክረምት ጽሑፍ -->
+  <div class="winter-reason-banner" id="winterBanner">
+    <div class="winter-reason-top">
+      <span class="winter-reason-title">🌧️ የክረምት ምክንያት</span>
+      <button class="dismiss-winter-btn" id="dismissWinterBtn" type="button">✕ አጥፋ</button>
+    </div>
+    <div>መሬት 23.5° ዘንበል ብላ ስትዞር የፀሐይ ሙቀት ማዕዘን ይቀየራል፤ ከውቅያኖስ የሚነሳ እርጥበት ያለው ነፋስ በኢትዮጵያ የዝናብ ክረምትን ያመጣል።</div>
+  </div>
+
+  <!-- ከታች ከፊት ለፊት የሚቀመጡ መቆጣጠሪያዎች -->
+  <div class="bottom-front-bar">
+    <button class="front-play-toggle" id="frontPlayPauseBtn">⏸ አቁም</button>
+
+    <div class="front-speed-box">
+      <span>ፍጥነት:</span>
+      <button class="speed-step-btn" id="speedDownBtn" type="button" title="ፍጥነት ቀንስ">-</button>
+      <span id="frontSpeedVal">1.0x</span>
+      <button class="speed-step-btn" id="speedUpBtn" type="button" title="ፍጥነት ጨምር">+</button>
+    </div>
+
+    <button class="catalog-toggle" id="toggleCatalogBtn">📋 ካታሎግ</button>
+  </div>
+
+  <!-- ተንሳፋፊ ካታሎግ (Catalog Panel) -->
+  <div class="catalog-drawer hidden" id="catalogDrawer">
+    <div class="catalog-header">
+      <h1>የጠፈር ሥርዓት (ሁሉም አካላት)</h1>
+      <div class="stats" id="stats-display">ዓመት: 0 | ወር: መስከረም | ቀን: 1</div>
+    </div>
+
+    <!-- የባለቤት ብቻ PIN የተቆለፈ የጎብኚዎች ቆጠራ -->
+    <div>
+      <div class="catalog-section-title">
+        <span>🔐 የባለቤት ቆጠራ</span>
+        <button class="owner-toggle-link" id="lockOwnerBtn" type="button" style="display:none;">ቆልፍ</button>
+      </div>
+
+      <div class="owner-pin-panel" id="ownerPinPanel">
+        <input type="password" class="owner-pin-input" id="ownerPinInput" placeholder="PIN ያስገቡ" maxlength="10" />
+        <button class="owner-pin-btn" id="unlockOwnerBtn" type="button">ክፈት</button>
+      </div>
+
+      <div class="owner-box hidden-box" id="ownerStatsBox">
+        <div class="owner-stat-line">
+          <span>አጠቃላይ የገቡ ሰዎች:</span>
+          <span class="owner-stat-val" id="globalVisitorCount">በመጫን ላይ...</span>
+        </div>
+        <div class="owner-stat-line">
+          <span>መጨረሻ የገባበት ጊዜ:</span>
+          <span class="owner-stat-val" id="globalLastVisit">-</span>
+        </div>
+        <div class="owner-note">እያንዳንዱ ሰው/መሣሪያ አንድ ጊዜ ብቻ ይቆጠራል፤ ለሌሎች በPIN ተደብቆ ይቆያል።</div>
+
+        <!-- ፒኑን መቀየሪያ ሴቲንግ -->
+        <div class="pin-change-box">
+          <label class="pin-change-label" for="newOwnerPinInput">⚙ አዲስ PIN ቀይር (ቢያንስ 4 አኃዝ/ቁምፊ)</label>
+          <div class="pin-change-row">
+            <input type="password" class="owner-pin-input" id="newOwnerPinInput" placeholder="አዲስ PIN ያስገቡ" maxlength="10" />
+            <button class="owner-pin-btn" id="saveNewPinBtn" type="button">PIN ቀይር</button>
+          </div>
+          <div class="pin-change-status" id="pinChangeStatus"></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="catalog-section-title">ፕላኔቶችና የጠፈር አካላት</div>
+      <div class="legend">
+        <div class="legend-item"><span class="dot" style="background:#facc15;"></span> ፀሐይ (ኮከብ)</div>
+        <div class="legend-item"><span class="dot" style="background:#e4e4e7;"></span> 1. አጣርድ</div>
+        <div class="legend-item"><span class="dot" style="background:#fbbf24;"></span> 2. ቬነስ</div>
+        <div class="legend-item"><span class="dot" style="background:#38bdf8;"></span> 3. መሬት + ጨረቃ</div>
+        <div class="legend-item"><span class="dot" style="background:#f87171;"></span> 4. ማርስ</div>
+        <div class="legend-item"><span class="dot" style="background:#facc15;"></span> 5. ጁፒተር</div>
+        <div class="legend-item"><span class="dot" style="background:#fde047;"></span> 6. ሳተርን</div>
+        <div class="legend-item"><span class="dot" style="background:#22d3ee;"></span> 7. ዩራነስ</div>
+        <div class="legend-item"><span class="dot" style="background:#60a5fa;"></span> 8. ኔፕቱን</div>
+        <div class="legend-item"><span class="dot" style="background:#c084fc;"></span> ፕሉቶ (ድዋርፍ)</div>
+        <div class="legend-item"><span class="dot" style="background:#94a3b8;"></span> አስትሮይድ ቀበቶ</div>
+        <div class="legend-item"><span class="dot" style="background:#67e8f9;"></span> ኮሜት + ሜትሮ</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="catalog-section-title">መቆጣጠሪያ (Controls)</div>
+      <div class="controls-grid">
+        <button class="btn active" id="playPauseBtn">⏸ አቁም</button>
+        <button class="btn" id="resetBtn">🔄 እንደገና ጀምር</button>
+        <button class="btn active" id="toggleOtherPlanetsBtn">🪐 ሌሎች ፕላኔቶች</button>
+        <button class="btn active" id="toggleExtrasBtn">☄️ ኮሜትና አስትሮይድ</button>
+        <button class="btn full-width" id="zoomEarthBtn">🔍 መሬትን አቅርበህ እይ</button>
+
+        <div class="speed-control full-width">
+          <label for="speedSlider">ፍጥነት:</label>
+          <input type="range" id="speedSlider" min="0.1" max="4" step="0.1" value="1" />
+          <span id="speedValue">1.0x</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK (Module) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      updateDoc,
+      increment,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDKDSVjGdvZbtYSliWxEB-0p1WLxS2B7_U",
+      authDomain: "miniapp-cfcb3.firebaseapp.com",
+      databaseURL: "https://miniapp-cfcb3-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "miniapp-cfcb3",
+      storageBucket: "miniapp-cfcb3.firebasestorage.app",
+      messagingSenderId: "512889532647",
+      appId: "1:512889532647:web:a2c3cd54788ce278363242"
+    };
+
+    const DEFAULT_OWNER_PIN = "1234";
+    const LOCAL_PIN_KEY = "space_sim_custom_owner_pin_v1";
+    const OWNER_UNLOCKED_KEY = "space_sim_owner_unlocked_v1";
+    // አንድ ሰው/መሣሪያ አንድ ጊዜ ብቻ እንዲቆጠር በlocalStorage ይቀመጣል
+    const DEVICE_COUNTED_KEY = "space_sim_permanent_visited_v1";
+
+    const globalVisitorCountEl = document.getElementById("globalVisitorCount");
+    const globalLastVisitEl = document.getElementById("globalLastVisit");
+    const ownerStatsBox = document.getElementById("ownerStatsBox");
+    const ownerPinPanel = document.getElementById("ownerPinPanel");
+    const ownerPinInput = document.getElementById("ownerPinInput");
+    const unlockOwnerBtn = document.getElementById("unlockOwnerBtn");
+    const lockOwnerBtn = document.getElementById("lockOwnerBtn");
+    const newOwnerPinInput = document.getElementById("newOwnerPinInput");
+    const saveNewPinBtn = document.getElementById("saveNewPinBtn");
+    const pinChangeStatus = document.getElementById("pinChangeStatus");
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const statsRef = doc(db, "analytics", "solar_system_stats");
+
+    let activeOwnerPin = localStorage.getItem(LOCAL_PIN_KEY) || DEFAULT_OWNER_PIN;
+
+    function applyOwnerLockState() {
+      const unlocked = sessionStorage.getItem(OWNER_UNLOCKED_KEY) === "1";
+      ownerStatsBox.classList.toggle("hidden-box", !unlocked);
+      ownerPinPanel.classList.toggle("unlocked-hide", unlocked);
+      lockOwnerBtn.style.display = unlocked ? "inline-block" : "none";
+      if (!unlocked) {
+        pinChangeStatus.textContent = "";
+        pinChangeStatus.className = "pin-change-status";
+      }
+    }
+
+    unlockOwnerBtn.addEventListener("click", async () => {
+      try {
+        const snap = await getDoc(statsRef);
+        if (snap.exists() && typeof snap.data().ownerPin === "string" && snap.data().ownerPin.length >= 4) {
+          activeOwnerPin = snap.data().ownerPin;
+          localStorage.setItem(LOCAL_PIN_KEY, activeOwnerPin);
+        }
+      } catch (_) {}
+
+      if (ownerPinInput.value.trim() === activeOwnerPin) {
+        sessionStorage.setItem(OWNER_UNLOCKED_KEY, "1");
+        ownerPinInput.value = "";
+        ownerPinInput.placeholder = "PIN ያስገቡ";
+        applyOwnerLockState();
+      } else {
+        ownerPinInput.value = "";
+        ownerPinInput.placeholder = "የተሳሳተ PIN!";
+      }
+    });
+
+    lockOwnerBtn.addEventListener("click", () => {
+      sessionStorage.removeItem(OWNER_UNLOCKED_KEY);
+      applyOwnerLockState();
+    });
+
+    saveNewPinBtn.addEventListener("click", async () => {
+      const nextPin = newOwnerPinInput.value.trim();
+      if (nextPin.length < 4) {
+        pinChangeStatus.textContent = "ቢያንስ 4 አኃዝ/ቁምፊ ያስገቡ።";
+        pinChangeStatus.className = "pin-change-status err";
+        return;
+      }
+
+      try {
+        await setDoc(statsRef, { ownerPin: nextPin }, { merge: true });
+        activeOwnerPin = nextPin;
+        localStorage.setItem(LOCAL_PIN_KEY, nextPin);
+        newOwnerPinInput.value = "";
+        pinChangeStatus.textContent = "PIN በተሳካ ሁኔታ ተቀይሯል።";
+        pinChangeStatus.className = "pin-change-status ok";
+      } catch (err) {
+        console.error("PIN update error:", err);
+        pinChangeStatus.textContent = "PIN መቀየር አልተቻለም።";
+        pinChangeStatus.className = "pin-change-status err";
+      }
+    });
+
+    applyOwnerLockState();
+
+    async function trackUniqueVisitor() {
+      try {
+        const snap = await getDoc(statsRef);
+        const alreadyCountedOnDevice = localStorage.getItem(DEVICE_COUNTED_KEY) === "1";
+
+        if (!snap.exists()) {
+          await setDoc(statsRef, {
+            totalVisits: 1,
+            ownerPin: activeOwnerPin,
+            lastVisit: serverTimestamp()
+          });
+          localStorage.setItem(DEVICE_COUNTED_KEY, "1");
+        } else {
+          const existingData = snap.data();
+          if (typeof existingData.ownerPin === "string" && existingData.ownerPin.length >= 4) {
+            activeOwnerPin = existingData.ownerPin;
+            localStorage.setItem(LOCAL_PIN_KEY, activeOwnerPin);
+          }
+
+          if (!alreadyCountedOnDevice) {
+            await updateDoc(statsRef, {
+              totalVisits: increment(1),
+              lastVisit: serverTimestamp()
+            });
+            localStorage.setItem(DEVICE_COUNTED_KEY, "1");
+          }
+        }
+
+        const updatedSnap = await getDoc(statsRef);
+        if (updatedSnap.exists()) {
+          const data = updatedSnap.data();
+          const count = data.totalVisits || 0;
+          globalVisitorCountEl.textContent = `${count} ሰው/ጉብኝት`;
+
+          if (data.lastVisit && typeof data.lastVisit.toDate === "function") {
+            globalLastVisitEl.textContent = data.lastVisit.toDate().toLocaleString("am-ET", {
+              month: "short",
+              day: "numeric",
+              hour: "2-digit",
+              minute: "2-digit"
+            });
+          } else {
+            globalLastVisitEl.textContent = "አሁን";
+          }
+        }
+      } catch (err) {
+        console.error("Firebase counter error:", err);
+        globalVisitorCountEl.textContent = "ማገናኘት አልተቻለም";
+        globalLastVisitEl.textContent = "Firestore Rules ያረጋግጡ";
+      }
+    }
+
+    trackUniqueVisitor();
+  </script>
+
+  <script>
+    const INTRO_DURATION_MS = 3500;
+    const WINTER_POPUP_SECONDS = 2.0;
+
+    const introSplash = document.getElementById("introSplash");
+    const introCountdownText = document.getElementById("introCountdownText");
+    const enterNowBtn = document.getElementById("enterNowBtn");
+
+    function closeIntroSplash() {
+      if (!introSplash.classList.contains("fade-out")) {
+        introSplash.classList.add("fade-out");
+      }
+    }
+
+    const introStartTime = performance.now();
+    const countdownInterval = setInterval(() => {
+      const elapsed = performance.now() - introStartTime;
+      const remainingSec = Math.max(0, Math.ceil((INTRO_DURATION_MS - elapsed) / 1000));
+      if (remainingSec > 0) {
+        introCountdownText.textContent = `በ ${remainingSec} ሰከንድ ውስጥ ወደ ሲሙሌሽኑ ይገባል...`;
+      } else {
+        clearInterval(countdownInterval);
+        closeIntroSplash();
+      }
+    }, 250);
+
+    enterNowBtn.addEventListener("click", () => {
+      clearInterval(countdownInterval);
+      closeIntroSplash();
+    });
+
+    const canvas = document.getElementById("spaceCanvas");
+    const ctx = canvas.getContext("2d");
+    const statsDisplay = document.getElementById("stats-display");
+    const liveYear = document.getElementById("live-year");
+    const liveMonth = document.getElementById("live-month");
+    const liveDay = document.getElementById("live-day");
+    const liveSeason = document.getElementById("live-season");
+    const liveMoonOrbits = document.getElementById("live-moon-orbits");
+    const eclipseBanner = document.getElementById("eclipseBanner");
+    const eclipseTitle = document.getElementById("eclipseTitle");
+    const eclipseDesc = document.getElementById("eclipseDesc");
+    const winterBanner = document.getElementById("winterBanner");
+    const dismissWinterBtn = document.getElementById("dismissWinterBtn");
+    const frontPlayPauseBtn = document.getElementById("frontPlayPauseBtn");
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const toggleOtherPlanetsBtn = document.getElementById("toggleOtherPlanetsBtn");
+    const toggleExtrasBtn = document.getElementById("toggleExtrasBtn");
+    const zoomEarthBtn = document.getElementById("zoomEarthBtn");
+    const speedSlider = document.getElementById("speedSlider");
+    const speedValue = document.getElementById("speedValue");
+    const frontSpeedVal = document.getElementById("frontSpeedVal");
+    const speedDownBtn = document.getElementById("speedDownBtn");
+    const speedUpBtn = document.getElementById("speedUpBtn");
+    const toggleCatalogBtn = document.getElementById("toggleCatalogBtn");
+    const catalogDrawer = document.getElementById("catalogDrawer");
+
+    let width, height;
+    let isPlaying = true;
+    let zoomToEarth = false;
+    let showOtherPlanets = true;
+    let showExtras = true;
+    let speedMultiplier = 1;
+
+    let earthOrbitAngle = 0;
+    let earthRotationAngle = 0;
+    let moonOrbitAngle = 0;
+
+    const otherPlanets = [
+      { name: "አጣርድ", color: "#e4e4e7", labelColor: "#e4e4e7", visualPeriodDays: 95, radiusRatio: 0.34, orbitFactor: 0.125, angle: 0.5 },
+      { name: "ቬነስ", color: "#fbbf24", labelColor: "#fde68a", visualPeriodDays: 225, radiusRatio: 0.46, orbitFactor: 0.185, angle: 1.7 },
+      { name: "ማርስ", color: "#f87171", labelColor: "#fca5a5", visualPeriodDays: 580, radiusRatio: 0.40, orbitFactor: 0.30, angle: 2.6 },
+      { name: "ጁፒተር", color: "#facc15", labelColor: "#fef08a", visualPeriodDays: 1100, radiusRatio: 0.85, orbitFactor: 0.38, angle: 3.9 },
+      { name: "ሳተርን", color: "#fde047", labelColor: "#fef9c3", visualPeriodDays: 1750, radiusRatio: 0.72, orbitFactor: 0.445, angle: 5.1, hasRing: true },
+      { name: "ዩራነስ", color: "#22d3ee", labelColor: "#a5f3fc", visualPeriodDays: 2400, radiusRatio: 0.58, orbitFactor: 0.50, angle: 0.9 },
+      { name: "ኔፕቱን", color: "#60a5fa", labelColor: "#bfdbfe", visualPeriodDays: 3100, radiusRatio: 0.56, orbitFactor: 0.555, angle: 4.4 }
+    ];
+
+    const pluto = {
+      name: "ፕሉቶ",
+      color: "#c084fc",
+      labelColor: "#e9d5ff",
+      visualPeriodDays: 3900,
+      orbitFactor: 0.605,
+      angle: 2.1
+    };
+
+    const asteroids = [];
+    for (let i = 0; i < 65; i++) {
+      asteroids.push({
+        angle: (i / 65) * Math.PI * 2 + Math.random() * 0.2,
+        orbitFactor: 0.33 + Math.random() * 0.022,
+        size: Math.random() * 1.4 + 0.8,
+        speed: (0.0007 + Math.random() * 0.0005)
+      });
+    }
+
+    let cometAngle = 0.3;
+
+    let meteor = {
+      active: false,
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      life: 0
+    };
+
+    let wasWinter = false;
+    let winterPopupUntil = 0;
+    let winterDismissedInCycle = false;
+
+    const mapCanvas = document.createElement("canvas");
+    mapCanvas.width = 720;
+    mapCanvas.height = 360;
+    const mCtx = mapCanvas.getContext("2d");
+
+    function buildWorldMapTexture() {
+      const oceanGrad = mCtx.createLinearGradient(0, 0, 0, 360);
+      oceanGrad.addColorStop(0, "#0369a1");
+      oceanGrad.addColorStop(0.5, "#0284c7");
+      oceanGrad.addColorStop(1, "#0369a1");
+      mCtx.fillStyle = oceanGrad;
+      mCtx.fillRect(0, 0, 720, 360);
+
+      mCtx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+      mCtx.lineWidth = 2;
+      for (let x = 0; x < 720; x += 90) {
+        mCtx.beginPath();
+        mCtx.moveTo(x, 0);
+        mCtx.lineTo(x, 360);
+        mCtx.stroke();
+      }
+      mCtx.beginPath();
+      mCtx.moveTo(0, 180);
+      mCtx.lineTo(720, 180);
+      mCtx.stroke();
+
+      mCtx.fillStyle = "#f8fafc";
+      mCtx.fillRect(0, 0, 720, 16);
+      mCtx.fillRect(0, 340, 720, 20);
+
+      mCtx.fillStyle = "#22c55e";
+      mCtx.strokeStyle = "#15803d";
+      mCtx.lineWidth = 2;
+
+      function drawPoly(points) {
+        mCtx.beginPath();
+        mCtx.moveTo(points[0][0], points[0][1]);
+        for (let i = 1; i < points.length; i++) {
+          mCtx.lineTo(points[i][0], points[i][1]);
+        }
+        mCtx.closePath();
+        mCtx.fill();
+        mCtx.stroke();
+      }
+
+      drawPoly([
+        [70, 55], [140, 45], [215, 55], [235, 95], [195, 135],
+        [170, 165], [150, 185], [135, 165], [115, 130], [75, 90]
+      ]);
+      drawPoly([[240, 30], [285, 28], [295, 58], [255, 68]]);
+      drawPoly([
+        [175, 190], [220, 195], [255, 235], [235, 290],
+        [205, 325], [190, 280], [175, 230]
+      ]);
+      drawPoly([
+        [335, 135], [385, 135], [425, 165], [435, 190],
+        [415, 245], [390, 295], [365, 285], [355, 220], [325, 185]
+      ]);
+      drawPoly([[432, 245], [444, 245], [440, 275], [428, 272]]);
+      drawPoly([
+        [335, 125], [345, 75], [395, 55], [425, 75],
+        [415, 118], [380, 128]
+      ]);
+      drawPoly([
+        [420, 65], [520, 50], [630, 65], [655, 105],
+        [615, 155], [575, 185], [535, 175], [500, 195],
+        [475, 165], [435, 155], [418, 120]
+      ]);
+      drawPoly([[565, 235], [625, 230], [640, 270], [605, 292], [562, 275]]);
+
+      mCtx.fillStyle = "#ef4444";
+      mCtx.beginPath();
+      mCtx.arc(422, 175, 7, 0, Math.PI * 2);
+      mCtx.fill();
+      mCtx.strokeStyle = "#ffffff";
+      mCtx.lineWidth = 2;
+      mCtx.stroke();
+    }
+    buildWorldMapTexture();
+
+    const stars = [];
+    for (let i = 0; i < 140; i++) {
+      stars.push({
+        x: Math.random(),
+        y: Math.random(),
+        size: Math.random() * 1.4 + 0.3,
+        alpha: Math.random() * 0.45 + 0.12
+      });
+    }
+
+    const ethiopianMonths = [
+      "መስከረም", "ጥቅምት", "ኅዳር", "ታኅሣሥ",
+      "ጥር", "የካቲት", "መጋቢት", "ሚያዝያ",
+      "ግንቦት", "ሰኔ", "ሐምሌ", "ነሐሴ", "ጷግሜ"
+    ];
+
+    function resize() {
+      const container = document.getElementById("canvas-container");
+      width = canvas.width = container.clientWidth;
+      height = canvas.height = container.clientHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    function setSpeed(val) {
+      const clamped = Math.min(4, Math.max(0.1, Number(val.toFixed(1))));
+      speedMultiplier = clamped;
+      speedSlider.value = clamped;
+      speedValue.textContent = clamped.toFixed(1) + "x";
+      frontSpeedVal.textContent = clamped.toFixed(1) + "x";
+    }
+
+    speedDownBtn.addEventListener("click", () => setSpeed(speedMultiplier - 0.2));
+    speedUpBtn.addEventListener("click", () => setSpeed(speedMultiplier + 0.2));
+    speedSlider.addEventListener("input", (e) => setSpeed(parseFloat(e.target.value)));
+
+    dismissWinterBtn.addEventListener("click", () => {
+      winterPopupUntil = 0;
+      winterDismissedInCycle = true;
+      winterBanner.classList.remove("active");
+    });
+
+    toggleOtherPlanetsBtn.addEventListener("click", () => {
+      showOtherPlanets = !showOtherPlanets;
+      toggleOtherPlanetsBtn.classList.toggle("active", showOtherPlanets);
+    });
+
+    toggleExtrasBtn.addEventListener("click", () => {
+      showExtras = !showExtras;
+      toggleExtrasBtn.classList.toggle("active", showExtras);
+    });
+
+    function syncPlayPauseUI() {
+      frontPlayPauseBtn.textContent = isPlaying ? "⏸ አቁም" : "▶ ጀምር";
+      frontPlayPauseBtn.classList.toggle("paused", !isPlaying);
+
+      playPauseBtn.textContent = isPlaying ? "⏸ አቁም" : "▶ ጀምር";
+      playPauseBtn.classList.toggle("active", isPlaying);
+    }
+
+    function togglePlayPause() {
+      isPlaying = !isPlaying;
+      syncPlayPauseUI();
+    }
+
+    frontPlayPauseBtn.addEventListener("click", togglePlayPause);
+    playPauseBtn.addEventListener("click", togglePlayPause);
+
+    toggleCatalogBtn.addEventListener("click", () => {
+      catalogDrawer.classList.toggle("hidden");
+    });
+
+    resetBtn.addEventListener("click", () => {
+      earthOrbitAngle = 0;
+      earthRotationAngle = 0;
+      moonOrbitAngle = 0;
+      cometAngle = 0.3;
+      otherPlanets[0].angle = 0.5;
+      otherPlanets[1].angle = 1.7;
+      otherPlanets[2].angle = 2.6;
+      otherPlanets[3].angle = 3.9;
+      otherPlanets[4].angle = 5.1;
+      otherPlanets[5].angle = 0.9;
+      otherPlanets[6].angle = 4.4;
+      pluto.angle = 2.1;
+      wasWinter = false;
+      winterPopupUntil = 0;
+      winterDismissedInCycle = false;
+      if (!isPlaying) {
+        isPlaying = true;
+        syncPlayPauseUI();
+      }
+    });
+
+    zoomEarthBtn.addEventListener("click", () => {
+      zoomToEarth = !zoomToEarth;
+      zoomEarthBtn.textContent = zoomToEarth ? "🌌 ሙሉውን ጠፈር እይ" : "🔍 መሬትን አቅርበህ እይ";
+      zoomEarthBtn.classList.toggle("active", zoomToEarth);
+    });
+
+    function isWinterDay(dayOfYear) {
+      return dayOfYear >= 270 && dayOfYear < 365;
+    }
+
+    function angleDiff(a, b) {
+      let diff = ((a - b + Math.PI) % (Math.PI * 2));
+      if (diff < 0) diff += Math.PI * 2;
+      return diff - Math.PI;
+    }
+
+    function getEclipseState(earthOrbit, moonOrbit) {
+      const solarAlign = Math.abs(angleDiff(moonOrbit, earthOrbit + Math.PI));
+      if (solarAlign < 0.14) {
+        return {
+          type: "solar",
+          title: "🌑 የፀሐይ ግርዶሽ (Solar Eclipse)",
+          desc: "ጨረቃ በፀሐይና በመሬት መካከል ገብታ የፀሐይ ብርሃንን ትጋርዳለች።"
+        };
+      }
+
+      const lunarAlign = Math.abs(angleDiff(moonOrbit, earthOrbit));
+      if (lunarAlign < 0.14) {
+        return {
+          type: "lunar",
+          title: "🌕 የጨረቃ ግርዶሽ (Lunar Eclipse)",
+          desc: "መሬት በፀሐይና በጨረቃ መካከል ገብታ ጥላዋን በጨረቃ ላይ ትጥላለች።"
+        };
+      }
+
+      return null;
+    }
+
+    function drawNebulaAndStars() {
+      const neb1 = ctx.createRadialGradient(width * 0.22, height * 0.25, 10, width * 0.22, height * 0.25, Math.min(width, height) * 0.28);
+      neb1.addColorStop(0, "rgba(139, 92, 246, 0.09)");
+      neb1.addColorStop(0.6, "rgba(56, 189, 248, 0.04)");
+      neb1.addColorStop(1, "rgba(6, 9, 19, 0)");
+      ctx.fillStyle = neb1;
+      ctx.fillRect(0, 0, width, height);
+
+      const neb2 = ctx.createRadialGradient(width * 0.78, height * 0.75, 10, width * 0.78, height * 0.75, Math.min(width, height) * 0.25);
+      neb2.addColorStop(0, "rgba(236, 72, 153, 0.07)");
+      neb2.addColorStop(0.6, "rgba(59, 130, 246, 0.03)");
+      neb2.addColorStop(1, "rgba(6, 9, 19, 0)");
+      ctx.fillStyle = neb2;
+      ctx.fillRect(0, 0, width, height);
+
+      for (const s of stars) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+        ctx.beginPath();
+        ctx.arc(s.x * width, s.y * height, s.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawExtras(centerX, centerY, minDim) {
+      ctx.fillStyle = "rgba(148, 163, 184, 0.75)";
+      for (const a of asteroids) {
+        const r = minDim * a.orbitFactor;
+        const ax = centerX + Math.cos(a.angle) * r;
+        const ay = centerY + Math.sin(a.angle) * r;
+        ctx.beginPath();
+        ctx.arc(ax, ay, a.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const plutoOrbitR = minDim * pluto.orbitFactor;
+      ctx.strokeStyle = "rgba(192, 132, 252, 0.16)";
+      ctx.setLineDash([2, 4]);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, plutoOrbitR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const px = centerX + Math.cos(pluto.angle) * plutoOrbitR;
+      const py = centerY + Math.sin(pluto.angle) * plutoOrbitR;
+      ctx.fillStyle = pluto.color;
+      ctx.beginPath();
+      ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.font = "bold 9.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(6, 9, 19, 0.95)";
+      ctx.strokeText("ፕሉቶ", px, py - 6);
+      ctx.fillStyle = pluto.labelColor;
+      ctx.fillText("ፕሉቶ", px, py - 6);
+      ctx.restore();
+
+      const rx = minDim * 0.48;
+      const ry = minDim * 0.21;
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.rotate(-0.45);
+
+      ctx.strokeStyle = "rgba(103, 232, 249, 0.14)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const cx = Math.cos(cometAngle) * rx;
+      const cy = Math.sin(cometAngle) * ry;
+
+      const angleFromSun = Math.atan2(cy, cx);
+      const tailLen = 24;
+      const tx = cx + Math.cos(angleFromSun) * tailLen;
+      const ty = cy + Math.sin(angleFromSun) * tailLen;
+
+      const tailGrad = ctx.createLinearGradient(cx, cy, tx, ty);
+      tailGrad.addColorStop(0, "rgba(165, 243, 252, 0.85)");
+      tailGrad.addColorStop(1, "rgba(165, 243, 252, 0)");
+      ctx.strokeStyle = tailGrad;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = "bold 9.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(6, 9, 19, 0.95)";
+      ctx.strokeText("ኮሜት", cx, cy - 7);
+      ctx.fillStyle = "#a5f3fc";
+      ctx.fillText("ኮሜት", cx, cy - 7);
+
+      ctx.restore();
+
+      if (!meteor.active && Math.random() < 0.008 * speedMultiplier) {
+        meteor.active = true;
+        meteor.x = Math.random() * width * 0.8;
+        meteor.y = Math.random() * height * 0.4;
+        meteor.vx = 5.5;
+        meteor.vy = 3.2;
+        meteor.life = 18;
+      }
+
+      if (meteor.active) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(meteor.x, meteor.y);
+        ctx.lineTo(meteor.x - meteor.vx * 3.5, meteor.y - meteor.vy * 3.5);
+        ctx.stroke();
+        ctx.restore();
+
+        if (isPlaying) {
+          meteor.x += meteor.vx * speedMultiplier;
+          meteor.y += meteor.vy * speedMultiplier;
+          meteor.life -= 1;
+        }
+        if (meteor.life <= 0) {
+          meteor.active = false;
+        }
+      }
+    }
+
+    function drawWinterOrbitZone(centerX, centerY, orbitRadius) {
+      const startAngle = (270 / 365) * Math.PI * 2;
+      const endAngle = (365 / 365) * Math.PI * 2;
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(96, 165, 250, 0.75)";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, orbitRadius, startAngle, endAngle);
+      ctx.stroke();
+
+      const midAngle = (startAngle + endAngle) / 2;
+      const lx = centerX + Math.cos(midAngle) * (orbitRadius + 15);
+      const ly = centerY + Math.sin(midAngle) * (orbitRadius + 15);
+      ctx.font = "bold 10.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(6, 9, 19, 0.9)";
+      ctx.strokeText("🌧️ ክረምት", lx, ly);
+      ctx.fillStyle = "#60a5fa";
+      ctx.fillText("🌧️ ክረምት", lx, ly);
+      ctx.restore();
+    }
+
+    function drawWinterReasonMarker(earthX, earthY, earthRadius, isWinter, showPopupText) {
+      if (!isWinter) return;
+
+      ctx.save();
+      ctx.translate(earthX, earthY);
+      const tiltRad = (23.5 * Math.PI) / 180;
+      ctx.rotate(tiltRad);
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.9)";
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -earthRadius - 9);
+      ctx.lineTo(0, earthRadius + 9);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      if (showPopupText) {
+        ctx.save();
+        ctx.font = "bold 10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "rgba(6, 9, 19, 0.9)";
+        ctx.strokeText("23.5° ዘንበል + 🌧️", earthX, earthY - earthRadius - 14);
+        ctx.fillStyle = "#60a5fa";
+        ctx.fillText("23.5° ዘንበል + 🌧️", earthX, earthY - earthRadius - 14);
+        ctx.restore();
+      }
+    }
+
+    function drawSun(x, y, radius) {
+      const grad = ctx.createRadialGradient(x, y, radius * 0.2, x, y, radius * 2.4);
+      grad.addColorStop(0, "rgba(254, 240, 138, 1)");
+      grad.addColorStop(0.35, "rgba(250, 204, 21, 0.85)");
+      grad.addColorStop(0.7, "rgba(234, 88, 12, 0.22)");
+      grad.addColorStop(1, "rgba(234, 88, 12, 0)");
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(x, y, radius * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(6, 9, 19, 0.9)";
+      ctx.strokeText("ፀሐይ", x, y + radius + 12);
+      ctx.fillStyle = "#fef08a";
+      ctx.fillText("ፀሐይ", x, y + radius + 12);
+      ctx.restore();
+    }
+
+    function drawOtherPlanets(centerX, centerY, minDim, basePlanetRadius) {
+      for (const p of otherPlanets) {
+        const orbitR = minDim * p.orbitFactor;
+        const pRadius = Math.max(4.5, basePlanetRadius * p.radiusRatio);
+
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, orbitR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const px = centerX + Math.cos(p.angle) * orbitR;
+        const py = centerY + Math.sin(p.angle) * orbitR;
+
+        if (p.hasRing) {
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(-0.35);
+          ctx.strokeStyle = "rgba(254, 240, 138, 0.85)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, pRadius * 2.0, pRadius * 0.7, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.fillStyle = p.color;
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(px, py, pRadius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.save();
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = "rgba(6, 9, 19, 0.95)";
+        ctx.strokeText(p.name, px, py - pRadius - 5);
+        ctx.fillStyle = p.labelColor || "#ffffff";
+        ctx.fillText(p.name, px, py - pRadius - 5);
+        ctx.restore();
+      }
+    }
+
+    function drawOrbitArrow(centerX, centerY, orbitRadius, angle) {
+      const aheadAngle = angle + 0.24;
+      const ax = centerX + Math.cos(aheadAngle) * orbitRadius;
+      const ay = centerY + Math.sin(aheadAngle) * orbitRadius;
+      const tangentAngle = aheadAngle + Math.PI / 2;
+
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(tangentAngle);
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.strokeStyle = "#060913";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(7, 0);
+      ctx.lineTo(-4.5, -5);
+      ctx.lineTo(-2, 0);
+      ctx.lineTo(-4.5, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawRotationIndicator(earthX, earthY, earthRadius) {
+      const lineY = earthY + earthRadius + 6;
+      const halfSpan = Math.max(8, earthRadius * 0.65);
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(253, 224, 71, 0.95)";
+      ctx.fillStyle = "#fde047";
+      ctx.lineWidth = 1.8;
+
+      ctx.beginPath();
+      ctx.moveTo(earthX - halfSpan, lineY);
+      ctx.lineTo(earthX + halfSpan, lineY);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(earthX + halfSpan + 4, lineY);
+      ctx.lineTo(earthX + halfSpan - 3, lineY - 3.5);
+      ctx.lineTo(earthX + halfSpan - 3, lineY + 3.5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawEarthAndMoon(sunX, sunY, earthX, earthY, earthRadius, moonDist, moonRadius, isWinter, showPopupText, eclipseState) {
+      ctx.strokeStyle = "rgba(203, 213, 225, 0.3)";
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(earthX, earthY, moonDist, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.save();
+      ctx.translate(earthX, earthY);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, earthRadius, 0, Math.PI * 2);
+      ctx.clip();
+
+      const mapWidth = earthRadius * 4;
+      const mapHeight = earthRadius * 2;
+      const normalizedRot = ((earthRotationAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const offsetX = (normalizedRot / (Math.PI * 2)) * mapWidth;
+
+      ctx.drawImage(mapCanvas, -earthRadius - offsetX, -earthRadius, mapWidth, mapHeight);
+      ctx.drawImage(mapCanvas, -earthRadius - offsetX + mapWidth, -earthRadius, mapWidth, mapHeight);
+
+      const sphereGrad = ctx.createRadialGradient(
+        -earthRadius * 0.25, -earthRadius * 0.25, earthRadius * 0.1,
+        0, 0, earthRadius
+      );
+      sphereGrad.addColorStop(0, "rgba(255, 255, 255, 0.12)");
+      sphereGrad.addColorStop(0.75, "rgba(0, 0, 0, 0.05)");
+      sphereGrad.addColorStop(1, "rgba(0, 0, 0, 0.45)");
+      ctx.fillStyle = sphereGrad;
+      ctx.fillRect(-earthRadius, -earthRadius, earthRadius * 2, earthRadius * 2);
+
+      const angleFromSun = Math.atan2(earthY - sunY, earthX - sunX);
+      ctx.rotate(angleFromSun);
+
+      ctx.fillStyle = "rgba(2, 6, 23, 0.76)";
+      ctx.beginPath();
+      ctx.arc(0, 0, earthRadius + 1, -Math.PI / 2, Math.PI / 2, false);
+      ctx.fill();
+
+      if (eclipseState && eclipseState.type === "solar") {
+        ctx.fillStyle = "rgba(2, 6, 23, 0.65)";
+        ctx.beginPath();
+        ctx.arc(-earthRadius * 0.55, 0, Math.max(2.5, earthRadius * 0.22), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.strokeStyle = isWinter ? "rgba(96, 165, 250, 0.9)" : "rgba(56, 189, 248, 0.7)";
+      ctx.lineWidth = isWinter ? 2.2 : 1.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, earthRadius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.restore();
+
+      ctx.save();
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = "rgba(6, 9, 19, 0.95)";
+      ctx.strokeText("መሬት", earthX, earthY - earthRadius - 6);
+      ctx.fillStyle = "#7dd3fc";
+      ctx.fillText("መሬት", earthX, earthY - earthRadius - 6);
+      ctx.restore();
+
+      drawRotationIndicator(earthX, earthY, earthRadius);
+      drawWinterReasonMarker(earthX, earthY, earthRadius, isWinter, showPopupText);
+
+      const moonX = earthX + Math.cos(moonOrbitAngle) * moonDist;
+      const moonY = earthY + Math.sin(moonOrbitAngle) * moonDist;
+
+      ctx.save();
+      ctx.translate(moonX, moonY);
+
+      ctx.fillStyle = (eclipseState && eclipseState.type === "lunar") ? "#f87171" : "#f1f5f9";
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, moonRadius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      const moonAngleFromSun = Math.atan2(moonY - sunY, moonX - sunX);
+      ctx.rotate(moonAngleFromSun);
+      ctx.fillStyle = (eclipseState && eclipseState.type === "lunar")
+        ? "rgba(127, 29, 29, 0.85)"
+        : "rgba(2, 6, 23, 0.82)";
+      ctx.beginPath();
+      ctx.arc(0, 0, moonRadius + 0.5, -Math.PI / 2, Math.PI / 2, false);
+      ctx.fill();
+
+      ctx.restore();
+
+      ctx.save();
+      ctx.font = "bold 9.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(6, 9, 19, 0.95)";
+      const moonLabel = eclipseState
+        ? (eclipseState.type === "lunar" ? "ጨረቃ (ግርዶሽ)" : "ጨረቃ (ጥላ)")
+        : "ጨረቃ";
+      const labelY = (moonY < earthY) ? (moonY + moonRadius + 11) : (moonY - moonRadius - 4);
+      ctx.strokeText(moonLabel, moonX, labelY);
+      ctx.fillStyle = (eclipseState && eclipseState.type === "lunar") ? "#fca5a5" : "#e2e8f0";
+      ctx.fillText(moonLabel, moonX, labelY);
+      ctx.restore();
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, width, height);
+      drawNebulaAndStars();
+
+      const normalizedOrbit = ((earthOrbitAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const years = Math.floor(earthOrbitAngle / (Math.PI * 2));
+      const dayOfYear = Math.min(364, Math.floor((normalizedOrbit / (Math.PI * 2)) * 365));
+      const winterNow = isWinterDay(dayOfYear);
+      const eclipseState = getEclipseState(earthOrbitAngle, moonOrbitAngle);
+
+      const now = performance.now();
+      if (winterNow && !wasWinter) {
+        winterDismissedInCycle = false;
+        winterPopupUntil = now + WINTER_POPUP_SECONDS * 1000;
+      } else if (!winterNow) {
+        winterDismissedInCycle = false;
+      }
+      wasWinter = winterNow;
+      const showWinterPopup = winterNow && !winterDismissedInCycle && now < winterPopupUntil;
+
+      const minDim = Math.min(width, height);
+      const centerX = width / 2;
+      const centerY = height * 0.49;
+
+      if (!zoomToEarth) {
+        const sunRadius = Math.max(14, minDim * 0.038);
+        const earthOrbitRadius = minDim * 0.24;
+        const earthRadius = Math.max(10.5, minDim * 0.025);
+        const moonDist = earthRadius * 2.3;
+        const moonRadius = Math.max(3.5, earthRadius * 0.27);
+
+        if (showExtras) {
+          drawExtras(centerX, centerY, minDim);
+        }
+
+        if (showOtherPlanets) {
+          drawOtherPlanets(centerX, centerY, minDim, earthRadius);
+        }
+
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.32)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, earthOrbitRadius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        drawWinterOrbitZone(centerX, centerY, earthOrbitRadius);
+
+        const earthX = centerX + Math.cos(earthOrbitAngle) * earthOrbitRadius;
+        const earthY = centerY + Math.sin(earthOrbitAngle) * earthOrbitRadius;
+
+        drawOrbitArrow(centerX, centerY, earthOrbitRadius, earthOrbitAngle);
+
+        drawSun(centerX, centerY, sunRadius);
+        drawEarthAndMoon(centerX, centerY, earthX, earthY, earthRadius, moonDist, moonRadius, winterNow, showWinterPopup, eclipseState);
+      } else {
+        const earthRadius = Math.max(50, minDim * 0.135);
+        const moonDist = earthRadius * 2.4;
+        const moonRadius = earthRadius * 0.26;
+
+        const virtualSunX = centerX - Math.cos(earthOrbitAngle) * 2000;
+        const virtualSunY = centerY - Math.sin(earthOrbitAngle) * 2000;
+
+        drawEarthAndMoon(virtualSunX, virtualSunY, centerX, centerY, earthRadius, moonDist, moonRadius, winterNow, showWinterPopup, eclipseState);
+      }
+
+      if (isPlaying) {
+        const dayStep = 0.016 * speedMultiplier;
+        earthRotationAngle += dayStep * Math.PI * 2;
+        earthOrbitAngle += (dayStep / 365) * Math.PI * 2;
+        moonOrbitAngle += (dayStep / 27.3) * Math.PI * 2;
+        cometAngle += (dayStep / 620) * Math.PI * 2;
+
+        for (const p of otherPlanets) {
+          p.angle += (dayStep / p.visualPeriodDays) * Math.PI * 2;
+        }
+        pluto.angle += (dayStep / pluto.visualPeriodDays) * Math.PI * 2;
+
+        for (const a of asteroids) {
+          a.angle += a.speed * speedMultiplier;
+        }
+      }
+
+      let monthName, dayOfMonth;
+      if (dayOfYear < 360) {
+        const mIdx = Math.floor(dayOfYear / 30);
+        monthName = ethiopianMonths[mIdx];
+        dayOfMonth = (dayOfYear % 30) + 1;
+      } else {
+        monthName = "ጷግሜ";
+        dayOfMonth = (dayOfYear - 360) + 1;
+      }
+
+      const totalMoonOrbits = (moonOrbitAngle / (Math.PI * 2)).toFixed(1);
+      const seasonText = winterNow ? "ክረምት" : "በጋ/ሌላ";
+
+      liveYear.textContent = years;
+      liveMonth.textContent = monthName;
+      liveDay.textContent = dayOfMonth;
+      liveSeason.textContent = seasonText;
+      liveMoonOrbits.textContent = `${totalMoonOrbits}`;
+      liveSeason.classList.toggle("winter-active", winterNow);
+      winterBanner.classList.toggle("active", showWinterPopup);
+
+      if (eclipseState) {
+        eclipseBanner.classList.add("active");
+        eclipseBanner.classList.toggle("lunar", eclipseState.type === "lunar");
+        eclipseTitle.textContent = eclipseState.title;
+        eclipseDesc.textContent = eclipseState.desc;
+      } else {
+        eclipseBanner.classList.remove("active");
+        eclipseBanner.classList.remove("lunar");
+      }
+
+      statsDisplay.textContent = `ዓመት: ${years} | ወር: ${monthName} | ቀን: ${dayOfMonth} | ጨረቃ: ${totalMoonOrbits} ዙር`;
+
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
+
